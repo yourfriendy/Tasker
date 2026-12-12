@@ -10,7 +10,7 @@ import java.io.File
 import java.time.LocalDate
 
 data class Task(val id: String, val title: String, val mins: Int = 0)
-data class Routine(val id: String, val name: String, val emoji: String, val at: Boolean, val start: Int, val end: Int, val days: Set<Int>, val tasks: List<Task>)
+data class Routine(val id: String, val name: String, val emoji: String, val at: Boolean, val start: Int, val end: Int, val days: Set<Int>, val tasks: List<Task>, val ci: Int = 0)
 data class Log(val date: String, val rid: String, val done: Int, val total: Int)
 data class Day(val d: LocalDate, val p: Float, val has: Boolean)
 
@@ -29,7 +29,7 @@ object Store {
             routines = o.getJSONArray("r").objs().map { r ->
                 Routine(r.getString("id"), r.getString("name"), r.getString("emoji"), r.getBoolean("at"), r.getInt("start"), r.getInt("end"),
                     r.getJSONArray("days").let { a -> (0 until a.length()).map { a.getInt(it) }.toSet() },
-                    r.getJSONArray("tasks").objs().map { Task(it.getString("id"), it.getString("title"), it.getInt("mins")) })
+                    r.getJSONArray("tasks").objs().map { Task(it.getString("id"), it.getString("title"), it.getInt("mins")) }, r.optInt("ci", 0))
             }
             logs = o.getJSONArray("l").objs().map { Log(it.getString("date"), it.getString("rid"), it.getInt("done"), it.getInt("total")) }
         }
@@ -37,7 +37,7 @@ object Store {
 
     private fun persist() {
         val r = routines.map { x ->
-            JSONObject().put("id", x.id).put("name", x.name).put("emoji", x.emoji).put("at", x.at).put("start", x.start).put("end", x.end)
+            JSONObject().put("id", x.id).put("name", x.name).put("emoji", x.emoji).put("at", x.at).put("start", x.start).put("end", x.end).put("ci", x.ci)
                 .put("days", JSONArray(x.days.toList()))
                 .put("tasks", JSONArray(x.tasks.map { JSONObject().put("id", it.id).put("title", it.title).put("mins", it.mins) }))
         }

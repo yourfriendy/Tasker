@@ -8,6 +8,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -19,19 +20,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -39,44 +34,38 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
-val BG = Color(0xFF0A0A14)
-val VIO = Color(0xFF8B7BFF)
-val CYAN = Color(0xFF29D9FF)
-fun hue(n: String) = Math.floorMod(n.fold(11) { a, c -> a + c.code * 37 }, 360).toFloat()
-fun acc(n: String) = Color.hsv(hue(n), .55f, 1f)
+val INK = Color(0xFF14151F)
+val CHALK = Color(0xFFF1F2F7)
+val mute = Color(0xFF14151F).copy(.55f)
+val SERIF = FontFamily.Serif
+class Pal(val bg: Color, val fg: Color)
+val PALS = listOf(Pal(Color(0xFF3B4BFF), Color.White), Pal(Color(0xFFFF7A2F), INK), Pal(Color(0xFF3DDC97), INK),
+    Pal(Color(0xFFB9A7FF), INK), Pal(Color(0xFFFF5C8A), INK), Pal(Color(0xFFF4E04D), INK))
+val Routine.pal: Pal get() = PALS[ci.coerceIn(0, 5)]
 fun fmt(m: Int) = "%02d:%02d".format(m / 60, m % 60)
 fun Routine.label() = if (at) "at ${fmt(start)}" else "${fmt(start)} – ${fmt(end)}"
-fun Modifier.glass(r: Dp = 24.dp) = clip(RoundedCornerShape(r)).background(Color.White.copy(.07f)).border(1.dp, Color.White.copy(.1f), RoundedCornerShape(r))
-val dim = Color.White.copy(.55f)
+val XB = FontWeight.ExtraBold
 
-@Composable fun Ring(p: Float, sz: Dp, label: String? = null, c: Color = VIO) {
-    val a by animateFloatAsState(p, tween(900), label = "ring")
-    Box(Modifier.size(sz), Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val w = size.minDimension * .09f; val tl = Offset(w / 2, w / 2); val sd = Size(size.width - w, size.height - w)
-            drawArc(Color.White.copy(.1f), 0f, 360f, false, tl, sd, style = Stroke(w))
-            drawArc(Brush.sweepGradient(listOf(c, CYAN, c)), -90f, 360f * a, false, tl, sd, style = Stroke(w, cap = StrokeCap.Round))
-        }
-        Text(label ?: "${(p * 100).toInt()}%", fontSize = (sz.value / 5).sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+@Composable fun Btn(t: String, m: Modifier = Modifier, bg: Color = INK, fg: Color = Color.White, on: Boolean = true, f: () -> Unit) =
+    Box(m.height(58.dp).clip(RoundedCornerShape(50)).background(bg).alpha(if (on) 1f else .3f).clickable(enabled = on, onClick = f), Alignment.Center) {
+        Text(t, color = fg, fontWeight = FontWeight.Bold, fontSize = 17.sp)
     }
-}
 
-@Composable fun Go(t: String, m: Modifier = Modifier, on: Boolean = true, ghost: Boolean = false, f: () -> Unit) {
-    val bg = if (ghost) Brush.linearGradient(listOf(Color.White.copy(.1f), Color.White.copy(.1f))) else Brush.linearGradient(listOf(VIO, CYAN))
-    Box(m.clip(RoundedCornerShape(18.dp)).background(bg).alpha(if (on) 1f else .35f).clickable(enabled = on, onClick = f).padding(vertical = 17.dp), Alignment.Center) {
-        Text(t, color = if (ghost) Color.White else BG, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+@Composable fun Chip(t: String, on: Boolean, m: Modifier = Modifier, f: () -> Unit) =
+    Box(m.clip(RoundedCornerShape(16.dp)).background(if (on) INK else Color.White).clickable(onClick = f).padding(vertical = 14.dp), Alignment.Center) {
+        Text(t, color = if (on) Color.White else INK, fontWeight = FontWeight.SemiBold)
     }
-}
 
 @Composable fun Fld(v: String, f: (String) -> Unit, hint: String, m: Modifier = Modifier, num: Boolean = false) = TextField(
-    v, f, m, placeholder = { Text(hint) }, singleLine = true, shape = RoundedCornerShape(16.dp),
+    v, f, m, placeholder = { Text(hint) }, singleLine = true, shape = RoundedCornerShape(18.dp),
     keyboardOptions = KeyboardOptions(keyboardType = if (num) KeyboardType.Number else KeyboardType.Text),
-    colors = TextFieldDefaults.colors(focusedContainerColor = Color.White.copy(.08f), unfocusedContainerColor = Color.White.copy(.08f),
-        focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
+    colors = TextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White, focusedTextColor = INK,
+        unfocusedTextColor = INK, cursorColor = INK, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
 
-@Composable fun Chip(t: String, on: Boolean, m: Modifier = Modifier, f: () -> Unit) = Box(
-    m.clip(RoundedCornerShape(14.dp)).background(if (on) VIO else Color.White.copy(.08f)).clickable(onClick = f).padding(vertical = 12.dp, horizontal = 14.dp), Alignment.Center
-) { Text(t, color = if (on) BG else Color.White, fontWeight = FontWeight.SemiBold) }
+@Composable fun TabBtn(t: String, on: Boolean, f: () -> Unit) =
+    Box(Modifier.clip(RoundedCornerShape(50)).background(if (on) Color.White else Color.Transparent).clickable(onClick = f).padding(horizontal = 22.dp, vertical = 14.dp)) {
+        Text(t, color = if (on) INK else Color.White.copy(.7f), fontWeight = FontWeight.Bold)
+    }
 
 @Composable fun App() {
     var tab by remember { mutableIntStateOf(0) }
@@ -84,92 +73,133 @@ val dim = Color.White.copy(.55f)
     var ed by remember { mutableStateOf<Routine?>(null) }
     var adding by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
-    Box(Modifier.fillMaxSize().background(BG)) {
-        Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0x556D4AFF), Color.Transparent), Offset(900f, 0f), 1300f)))
-        Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0x2229D9FF), Color.Transparent), Offset(0f, 1500f), 1100f)))
+    Box(Modifier.fillMaxSize().background(CHALK)) {
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             Updater.info?.let { (v, _) ->
-                Row(Modifier.padding(16.dp, 8.dp).fillMaxWidth().glass(16.dp).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Update $v available", Modifier.weight(1f), fontSize = 14.sp)
-                    Text(if (Updater.pct < 0) "Install" else "${Updater.pct}%", color = CYAN, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { Updater.install(ctx) })
+                Row(Modifier.padding(16.dp, 8.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(INK).clickable { Updater.install(ctx) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Version $v is ready", Modifier.weight(1f), color = Color.White)
+                    Text(if (Updater.pct < 0) "Update" else "${Updater.pct}%", color = PALS[2].bg, fontWeight = FontWeight.Bold)
                 }
             }
-            Box(Modifier.weight(1f)) { Crossfade(tab, label = "tab") { t -> if (t == 0) Today({ run = it }, { ed = it }) else Stats() } }
+            Box(Modifier.weight(1f)) { Crossfade(tab, label = "tab") { t -> if (t == 0) Today({ run = it }, { ed = it }) { adding = true } else Stats() } }
         }
-        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xE60A0A14)).navigationBarsPadding().padding(14.dp), Arrangement.SpaceAround, Alignment.CenterVertically) {
-            Text("Today", Modifier.clickable { tab = 0 }.padding(12.dp), color = if (tab == 0) Color.White else dim, fontWeight = FontWeight.Bold)
-            Box(Modifier.size(58.dp).clip(RoundedCornerShape(20.dp)).background(Brush.linearGradient(listOf(VIO, CYAN))).clickable { adding = true }, Alignment.Center) { Text("+", fontSize = 32.sp, color = BG, fontWeight = FontWeight.Bold) }
-            Text("Stats", Modifier.clickable { tab = 1 }.padding(12.dp), color = if (tab == 1) Color.White else dim, fontWeight = FontWeight.Bold)
+        Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp).clip(RoundedCornerShape(50)).background(INK).padding(6.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            TabBtn("Today", tab == 0) { tab = 0 }
+            Box(Modifier.size(52.dp).clip(CircleShape).background(PALS[3].bg).clickable { adding = true }, Alignment.Center) { Text("+", fontSize = 30.sp, color = INK, fontWeight = FontWeight.Bold) }
+            TabBtn("Stats", tab == 1) { tab = 1 }
         }
-        AnimatedVisibility(run != null, enter = fadeIn(tween(350)) + scaleIn(tween(350), .92f), exit = fadeOut(tween(200))) { run?.let { Run(it) { run = null } } }
+        AnimatedVisibility(run != null, enter = fadeIn(tween(250)) + slideInVertically(tween(350)) { it / 6 }, exit = fadeOut(tween(150))) { run?.let { Run(it) { run = null } } }
         if (adding || ed != null) key(ed?.id ?: "new") { Editor(ed) { adding = false; ed = null } }
     }
 }
 
-@Composable fun Today(run: (Routine) -> Unit, edit: (Routine) -> Unit) {
+@Composable fun NowLine(now: Int) = Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Text(fmt(now), Modifier.width(60.dp), fontFamily = SERIF, fontSize = 14.sp, color = INK)
+    Box(Modifier.size(10.dp).clip(CircleShape).background(INK))
+    Box(Modifier.weight(1f).height(2.dp).background(INK))
+}
+
+@Composable fun Today(run: (Routine) -> Unit, edit: (Routine) -> Unit, add: () -> Unit) {
     val now = LocalTime.now().let { it.hour * 60 + it.minute }
     val dow = LocalDate.now().dayOfWeek.value % 7; val td = LocalDate.now().toString()
     val list = Store.routines.filter { dow in it.days }.sortedBy { it.start }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp, 12.dp, 20.dp, 140.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val tot = list.sumOf { it.tasks.size }
+    val dn = list.sumOf { r -> Store.logs.firstOrNull { it.date == td && it.rid == r.id }?.done ?: 0 }
+    val nowIdx = list.indexOfFirst { it.start > now }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp, 16.dp, 20.dp, 150.dp)) {
         item {
-            Column(Modifier.padding(bottom = 8.dp)) {
-                Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMM d")), color = dim)
-                Text("Today", fontSize = 42.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+            Row(Modifier.fillMaxWidth().padding(bottom = 20.dp), verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f)) {
+                    Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM")), color = mute)
+                    Text("Today", fontSize = 46.sp, fontWeight = XB, letterSpacing = (-1.5).sp)
+                }
+                if (tot > 0) Column(horizontalAlignment = Alignment.End) { Text("$dn/$tot", fontFamily = SERIF, fontSize = 34.sp); Text("tasks done", color = mute, fontSize = 12.sp) }
             }
         }
-        if (list.isEmpty()) item { Column(Modifier.fillMaxWidth().glass().padding(36.dp), horizontalAlignment = Alignment.CenterHorizontally) { Text("✨", fontSize = 40.sp); Text("No routines today", fontWeight = FontWeight.Bold); Text("Tap + to create one", color = dim) } }
-        items(list, key = { it.id }) { r ->
+        if (list.isEmpty()) item {
+            Column(Modifier.fillMaxWidth().padding(top = 60.dp)) {
+                Text("Your day is open.", fontFamily = SERIF, fontSize = 36.sp, lineHeight = 40.sp)
+                Text("Add a routine to give it shape.", color = mute, modifier = Modifier.padding(top = 8.dp, bottom = 24.dp))
+                Btn("Create a routine", Modifier.fillMaxWidth(), f = add)
+            }
+        }
+        itemsIndexed(list, key = { _, r -> r.id }) { idx, r ->
             val l = Store.logs.firstOrNull { it.date == td && it.rid == r.id }
             val live = l == null && (if (r.at) now >= r.start else now in r.start until r.end)
-            val c = acc(r.name)
-            Row(Modifier.fillMaxWidth().glass().then(if (live) Modifier.border(1.5.dp, c, RoundedCornerShape(24.dp)) else Modifier).clickable { run(r) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(54.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(c.copy(.6f), Color.hsv((hue(r.name) + 50) % 360, .6f, .9f).copy(.35f)))), Alignment.Center) { Text(r.emoji, fontSize = 26.sp) }
-                Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                    Text(r.name, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Color.White)
-                    Text("${r.label()} · ${r.tasks.size} tasks", color = dim, fontSize = 13.sp)
+            val p = r.pal
+            val h = if (r.at) 112 else ((r.end - r.start) * 1.1f).coerceIn(112f, 220f).toInt()
+            Column {
+                if (idx == nowIdx) NowLine(now)
+                Row(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                    Column(Modifier.width(60.dp).padding(top = 6.dp)) {
+                        Text(fmt(r.start), fontFamily = SERIF, fontSize = 18.sp)
+                        if (!r.at) Text(fmt(r.end), fontFamily = SERIF, fontSize = 13.sp, color = mute)
+                    }
+                    Column(Modifier.weight(1f).height(h.dp).alpha(if (l != null) .55f else 1f).clip(RoundedCornerShape(30.dp, 30.dp, 30.dp, 6.dp)).background(p.bg).clickable { run(r) }.padding(18.dp),
+                        verticalArrangement = Arrangement.SpaceBetween) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(r.emoji, Modifier.weight(1f), fontSize = 26.sp)
+                            Box(Modifier.clip(RoundedCornerShape(50)).background(if (live) INK else p.fg.copy(.14f)).padding(12.dp, 6.dp)) {
+                                Text(if (l != null) "Done ${l.done}/${l.total}" else if (live) "Now" else "${r.tasks.size} tasks", color = if (live) Color.White else p.fg, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Text("⋯", Modifier.clickable { edit(r) }.padding(start = 12.dp), color = p.fg, fontSize = 22.sp)
+                        }
+                        Text(r.name, color = p.fg, fontSize = 26.sp, fontWeight = XB, lineHeight = 28.sp, letterSpacing = (-.5).sp)
+                    }
                 }
-                Text(if (l != null) "✓ ${l.done}/${l.total}" else if (live) "Now" else "Start", color = c, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Text("⋯", Modifier.clickable { edit(r) }.padding(start = 12.dp, top = 8.dp, bottom = 8.dp), fontSize = 22.sp, color = dim)
             }
         }
+        if (nowIdx == -1 && list.isNotEmpty()) item { NowLine(now) }
     }
 }
 
 @Composable fun Run(r: Routine, close: () -> Unit) {
     var i by remember { mutableIntStateOf(0) }
     val res = remember { mutableStateListOf<Boolean>() }
-    val n = r.tasks.size; val fin = i >= n; val h = hue(r.name); val c = acc(r.name)
-    val hap = LocalHapticFeedback.current
+    val n = r.tasks.size; val fin = i >= n; val p = r.pal; val hap = LocalHapticFeedback.current
     LaunchedEffect(fin) { if (fin) Store.log(r, res.count { it }) }
     BackHandler { close() }
     fun go(ok: Boolean) { hap.performHapticFeedback(HapticFeedbackType.LongPress); res.add(ok); i++ }
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.hsv(h, .65f, .38f), BG))).systemBarsPadding().padding(24.dp)) {
-        Row(Modifier.fillMaxWidth().padding(end = 44.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            repeat(n) { k -> Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(when { k < i -> if (res[k]) c else Color.White.copy(.4f); k == i -> Color.White; else -> Color.White.copy(.15f) })) }
+    Column(Modifier.fillMaxSize().background(p.bg).systemBarsPadding().padding(24.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                repeat(n) { k -> Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(p.fg.copy(if (k < i) 1f else if (k == i) .5f else .18f))) }
+            }
+            Text("✕", Modifier.clickable { close() }.padding(start = 20.dp, top = 8.dp, bottom = 8.dp), color = p.fg, fontSize = 22.sp)
         }
-        Text("✕", Modifier.align(Alignment.TopEnd).clickable { close() }, fontSize = 22.sp, color = dim)
-        if (fin) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Ring(res.count { it }.toFloat() / n, 170.dp, c = c)
-            Text(if (res.all { it }) "All done 🎉" else "Routine complete", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
-            Text("${res.count { it }} of $n tasks · ${r.name}", color = dim)
-            Go("Close", Modifier.padding(top = 16.dp).fillMaxWidth()) { close() }
+        if (fin) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                Text("${res.count { it }}/$n", fontFamily = SERIF, fontSize = 150.sp, color = p.fg, lineHeight = 150.sp)
+                Text(if (res.all { it }) "Clean sweep." else "Routine complete.", fontSize = 34.sp, fontWeight = XB, color = p.fg, letterSpacing = (-1).sp)
+                Text(r.name, color = p.fg.copy(.7f), modifier = Modifier.padding(top = 6.dp))
+            }
+            Btn("Close", Modifier.fillMaxWidth(), f = close)
         } else {
-            AnimatedContent(i, Modifier.align(Alignment.Center), transitionSpec = { (slideInHorizontally(tween(400)) { it / 3 } + fadeIn(tween(400))) togetherWith (slideOutHorizontally(tween(300)) { -it / 3 } + fadeOut(tween(200))) }, label = "task") { k ->
+            AnimatedContent(i, Modifier.weight(1f).fillMaxWidth(), transitionSpec = {
+                (slideInHorizontally(tween(380)) { it / 4 } + fadeIn(tween(380))) togetherWith (slideOutHorizontally(tween(260)) { -it / 4 } + fadeOut(tween(180)))
+            }, label = "task") { k ->
                 val t = r.tasks[k.coerceIn(0, n - 1)]
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    Text("${r.emoji} ${r.name} · ${k + 1}/$n", color = dim)
-                    Text(t.title, fontSize = 40.sp, lineHeight = 44.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, color = Color.White)
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text("${k + 1}", fontFamily = SERIF, fontSize = 96.sp, color = p.fg, lineHeight = 96.sp)
+                        Text(" / $n", fontFamily = SERIF, fontSize = 24.sp, color = p.fg.copy(.6f), modifier = Modifier.padding(bottom = 14.dp))
+                    }
+                    Text(t.title, fontSize = 46.sp, lineHeight = 50.sp, fontWeight = XB, letterSpacing = (-1.5).sp, color = p.fg)
                     if (t.mins > 0) {
                         var left by remember { mutableIntStateOf(t.mins * 60) }
                         LaunchedEffect(Unit) { while (left > 0) { delay(1000); left-- } }
-                        Ring(left.toFloat() / (t.mins * 60), 150.dp, "%d:%02d".format(left / 60, left % 60), c)
+                        Text("%d:%02d".format(left / 60, left % 60), fontFamily = SERIF, fontSize = 64.sp, color = p.fg, modifier = Modifier.padding(top = 28.dp))
+                        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(p.fg.copy(.18f))) {
+                            Box(Modifier.fillMaxHeight().fillMaxWidth(left.toFloat() / (t.mins * 60)).background(p.fg))
+                        }
                     }
                 }
             }
-            Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (i > 0) Go("‹", Modifier.width(64.dp), ghost = true) { i--; res.removeAt(res.lastIndex) }
-                Go("Skip", Modifier.weight(1f), ghost = true) { go(false) }
-                Go(if (i == n - 1) "Finish" else "Done", Modifier.weight(1.6f)) { go(true) }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (i > 0) Box(Modifier.size(58.dp).clip(CircleShape).background(p.fg.copy(.14f)).clickable { i--; res.removeAt(res.lastIndex) }, Alignment.Center) { Text("‹", color = p.fg, fontSize = 28.sp) }
+                Box(Modifier.height(58.dp).clip(RoundedCornerShape(50)).clickable { go(false) }.padding(horizontal = 22.dp), Alignment.Center) { Text("Skip", color = p.fg, fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+                Btn(if (i == n - 1) "Finish" else "Done", Modifier.weight(1f)) { go(true) }
             }
         }
     }
@@ -179,6 +209,7 @@ val dim = Color.White.copy(.55f)
     val ctx = LocalContext.current
     var name by remember { mutableStateOf(r0?.name ?: "") }
     var emo by remember { mutableStateOf(r0?.emoji ?: "✨") }
+    var ci by remember { mutableIntStateOf(r0?.ci ?: 0) }
     var at by remember { mutableStateOf(r0?.at ?: false) }
     var st by remember { mutableIntStateOf(r0?.start ?: 420) }
     var en by remember { mutableIntStateOf(r0?.end ?: 480) }
@@ -187,29 +218,32 @@ val dim = Color.White.copy(.55f)
     val pick: (Int, (Int) -> Unit) -> Unit = { v, f -> TimePickerDialog(ctx, { _, h, m -> f(h * 60 + m) }, v / 60, v % 60, true).show() }
     val ok = name.isNotBlank() && dys.isNotEmpty() && tasks.any { it.title.isNotBlank() }
     BackHandler { close() }
-    Column(Modifier.fillMaxSize().background(BG).systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(if (r0 == null) "New routine" else "Edit routine", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+    Column(Modifier.fillMaxSize().background(CHALK).systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(if (r0 == null) "New routine" else "Edit routine", fontSize = 36.sp, fontWeight = XB, letterSpacing = (-1).sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Fld(emo, { emo = it.take(2) }, "✨", Modifier.width(76.dp)); Fld(name, { name = it }, "Routine name", Modifier.weight(1f)) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            PALS.forEachIndexed { k, p -> Box(Modifier.size(44.dp).clip(CircleShape).background(p.bg).then(if (k == ci) Modifier.border(3.dp, INK, CircleShape) else Modifier).clickable { ci = k }) }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Chip("From – To", !at, Modifier.weight(1f)) { at = false }; Chip("At time", at, Modifier.weight(1f)) { at = true } }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip(fmt(st), false, Modifier.weight(1f)) { pick(st) { st = it } }
             if (!at) Chip(fmt(en), false, Modifier.weight(1f)) { pick(en) { en = it } }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { "SMTWTFS".forEachIndexed { d, ch -> Chip("$ch", d in dys, Modifier.weight(1f)) { dys = if (d in dys) dys - d else dys + d } } }
-        Text("Tasks · optional minutes start a timer", color = dim)
+        Text("Tasks. Add minutes to get a timer.", color = mute)
         tasks.forEachIndexed { k, t ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Fld(t.title, { tasks[k] = t.copy(title = it) }, "Task", Modifier.weight(1f))
                 Fld(if (t.mins > 0) "${t.mins}" else "", { tasks[k] = t.copy(mins = it.filter(Char::isDigit).take(3).toIntOrNull() ?: 0) }, "min", Modifier.width(76.dp), true)
-                Text("✕", Modifier.clickable { tasks.removeAt(k) }.padding(6.dp), color = dim)
+                Text("✕", Modifier.clickable { tasks.removeAt(k) }.padding(6.dp), color = mute)
             }
         }
-        Go("+ Add task", Modifier.fillMaxWidth(), ghost = true) { tasks.add(Task(uid(), "")) }
+        Btn("Add task", Modifier.fillMaxWidth(), Color.White, INK) { tasks.add(Task(uid(), "")) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Go("Cancel", Modifier.weight(1f), ghost = true) { close() }
-            if (r0 != null) Go("Delete", Modifier.weight(1f), ghost = true) { Store.delete(r0.id); close() }
-            Go("Save", Modifier.weight(1.4f), ok) {
-                Store.save(Routine(r0?.id ?: uid(), name.trim(), emo.ifBlank { "✨" }, at, st, if (at) st else en, dys, tasks.filter { it.title.isNotBlank() }.map { it.copy(title = it.title.trim()) })); close()
+            Btn("Cancel", Modifier.weight(1f), Color.White, INK) { close() }
+            if (r0 != null) Btn("Delete", Modifier.weight(1f), Color.White, Color(0xFFD62B4B)) { Store.delete(r0.id); close() }
+            Btn("Save", Modifier.weight(1.4f), on = ok) {
+                Store.save(Routine(r0?.id ?: uid(), name.trim(), emo.ifBlank { "✨" }, at, st, if (at) st else en, dys, tasks.filter { it.title.isNotBlank() }.map { it.copy(title = it.title.trim()) }, ci)); close()
             }
         }
     }
@@ -218,47 +252,55 @@ val dim = Color.White.copy(.55f)
 @Composable fun Stats() {
     val w = days(7); val act = w.filter { it.has }
     val avg = if (act.isEmpty()) 0f else act.map { it.p }.average().toFloat()
-    val since = LocalDate.now().minusDays(29).toString()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp, 12.dp, 20.dp, 140.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { Text("Analytics", fontSize = 42.sp, fontWeight = FontWeight.ExtraBold, color = Color.White) }
+    val since = LocalDate.now().minusDays(29).toString(); val sk = streak()
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp, 16.dp, 20.dp, 150.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        item { Text("Analytics", fontSize = 46.sp, fontWeight = XB, letterSpacing = (-1.5).sp) }
         item {
-            Row(Modifier.fillMaxWidth().glass().padding(20.dp), horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) {
-                Ring(avg, 120.dp)
-                Column { Text("${streak()}🔥", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = Color.White); Text("day streak (≥80%)", color = dim); Text("7-day adherence", color = dim) }
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp, 32.dp, 32.dp, 8.dp)).background(INK).padding(24.dp)) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text("${(avg * 100).toInt()}", fontFamily = SERIF, fontSize = 112.sp, color = Color.White, lineHeight = 112.sp)
+                    Text("%", fontFamily = SERIF, fontSize = 36.sp, color = Color.White.copy(.6f), modifier = Modifier.padding(bottom = 18.dp))
+                }
+                Text("of planned tasks done in the last 7 days", color = Color.White.copy(.7f))
+                Box(Modifier.padding(top = 16.dp).clip(RoundedCornerShape(50)).background(PALS[5].bg).padding(14.dp, 8.dp)) {
+                    Text(if (sk > 0) "$sk-day streak" else "Reach 80% in a day to start a streak", color = INK, fontWeight = FontWeight.Bold)
+                }
             }
         }
         item {
-            Row(Modifier.fillMaxWidth().height(180.dp).glass().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                w.forEach { d ->
-                    val h by animateFloatAsState(maxOf(.04f, d.p), tween(800), label = "bar")
+            Row(Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(28.dp)).background(Color.White).padding(18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                w.forEachIndexed { k, d ->
+                    val h by animateFloatAsState(maxOf(.04f, d.p), tween(700), label = "bar")
                     Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.weight(1f).fillMaxWidth(), Alignment.BottomCenter) {
-                            Box(Modifier.fillMaxWidth().fillMaxHeight(h).clip(RoundedCornerShape(10.dp)).background(Brush.verticalGradient(listOf(CYAN, VIO))).alpha(if (d.has) 1f else .2f))
+                            Box(Modifier.fillMaxWidth().fillMaxHeight(h).clip(RoundedCornerShape(10.dp)).background(if (k == 6) PALS[0].bg else INK).alpha(if (d.has) 1f else .12f))
                         }
-                        Text("SMTWTFS"[d.d.dayOfWeek.value % 7].toString(), color = dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                        Text("SMTWTFS"[d.d.dayOfWeek.value % 7].toString(), color = mute, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                     }
                 }
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().glass().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Last 28 days", color = dim)
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color.White).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Last 28 days, oldest first", color = mute, fontSize = 13.sp)
                 days(28).chunked(7).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        row.forEach { d -> Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(8.dp)).background(if (d.has) VIO.copy(.12f + .88f * d.p) else Color.White.copy(.04f))) }
+                        row.forEach { d -> Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(9.dp)).background(if (d.has) PALS[0].bg.copy(.12f + .88f * d.p) else INK.copy(.05f))) }
                     }
                 }
             }
         }
-        item { Text("By routine · 30 days", color = dim) }
         items(Store.routines, key = { it.id }) { r ->
             val l = Store.logs.filter { it.rid == r.id && it.date >= since }
             val t = l.sumOf { it.total }; val p = if (t > 0) l.sumOf { it.done }.toFloat() / t else 0f
             val a by animateFloatAsState(p, tween(800), label = "rb")
-            Column(Modifier.fillMaxWidth().glass().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row { Text("${r.emoji} ${r.name}", Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.SemiBold); Text("${(p * 100).toInt()}%", color = acc(r.name), fontWeight = FontWeight.Bold) }
-                Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(Color.White.copy(.1f))) { Box(Modifier.fillMaxHeight().fillMaxWidth(a).clip(CircleShape).background(acc(r.name))) }
-                Text("${l.size} runs", color = dim, fontSize = 12.sp)
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text("${r.emoji} ${r.name}", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                    Text("${(p * 100).toInt()}%", fontFamily = SERIF, fontSize = 28.sp)
+                }
+                Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(r.pal.bg.copy(.2f))) { Box(Modifier.fillMaxHeight().fillMaxWidth(a).background(r.pal.bg)) }
+                Text("${l.size} runs in 30 days", color = mute, fontSize = 12.sp)
             }
         }
     }
