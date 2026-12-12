@@ -1,9 +1,9 @@
 # Rhythm - plan
 **Goal:** premium, smooth personal routine app (Android APK, offline-first).
-**Stack:** React+TS+Vite -> Capacitor Android; CSS-only motion; localStorage; GitHub Actions -> signed APK Release.
+**Stack:** native Kotlin + Jetpack Compose (rhythm/), JSON store, GitHub Actions -> signed APK Release.
 
 ## Features
-- [x] Routines: name/emoji, "From-To" or "At time", weekdays, unlimited tasks
+- [x] Routines (from-to / at time, weekdays, tasks with optional timer)
 - [x] Today list (Now/Start/done badge), edit/delete
 - [x] Full-screen runner: one task at a time, Next / Skip / Back, progress bars, summary
 - [x] Analytics: 7-day adherence ring + chart, streak (>=80%), per-routine 30-day rate

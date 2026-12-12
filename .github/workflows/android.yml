@@ -1,7 +1,7 @@
 name: Android
 on:
-  push: { tags: ['v*'], branches: [main], paths: ['app/**', '.github/workflows/**'] }
-  pull_request: { paths: ['app/**'] }
+  push: { tags: ['v*'], branches: [main], paths: ['rhythm/**', '.github/workflows/**'] }
+  pull_request: { paths: ['rhythm/**'] }
   workflow_dispatch:
 permissions: { contents: write }
 jobs:
@@ -10,13 +10,8 @@ jobs:
     env: { TAG: '${{ startsWith(github.ref, ''refs/tags/v'') }}' }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
-      - name: Web build
-        working-directory: app
-        run: npm ci && npm run build && npx cap sync android
       - name: Keystore (tags only)
         if: env.TAG == 'true'
         env: { KS: '${{ secrets.KEYSTORE_BASE64 }}' }
@@ -25,7 +20,7 @@ jobs:
           echo "$KS" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "RELEASE_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
       - name: Gradle
-        working-directory: app/android
+        working-directory: rhythm
         env:
           KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -36,19 +31,19 @@ jobs:
             if [ "$TAG" = true ]; then
               V="${GITHUB_REF_NAME#v}"; IFS=. read A B C <<< "$V"
               ./gradlew assembleRelease -PvName="$V" -PvCode=$((A*1000000+B*1000+C))
-              cp app/build/outputs/apk/release/app-release.apk "../Rhythm-$V.apk"
+              cp app/build/outputs/apk/release/app-release.apk "Rhythm-$V.apk"
             else ./gradlew assembleDebug; fi
           ) 2>&1 | tee build.log
       - name: Report failure
         if: failure()
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          B=$(grep -E "error:|wrong|FAILED|Caused|Could not|Exception" -A3 app/android/build.log | tail -40 | cut -c1-300)
+          B=$(grep -E "error:|wrong|FAILED|Caused|Could not|Exception" -A3 rhythm/build.log | tail -40 | cut -c1-300)
           gh api repos/${{ github.repository }}/commits/${{ github.sha }}/comments -f body="CI failed: $(printf '\n```\n%s\n```' "$B")" >/dev/null || true
       - uses: actions/upload-artifact@v4
         if: env.TAG != 'true'
-        with: { name: debug-apk, path: app/android/app/build/outputs/apk/debug/*.apk }
+        with: { name: debug-apk, path: rhythm/app/build/outputs/apk/debug/*.apk }
       - name: Publish release
         if: env.TAG == 'true'
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create "$GITHUB_REF_NAME" app/Rhythm-*.apk --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" rhythm/Rhythm-*.apk --generate-notes
