@@ -1,0 +1,3 @@
+*.jks
+*.b64
+keystore.properties
