@@ -1,6 +1,6 @@
 name: Android
 on:
-  push: { tags: ['v*'] }
+  push: { tags: ['v*'], branches: [main], paths: ['app/**', '.github/workflows/**'] }
   pull_request: { paths: ['app/**'] }
   workflow_dispatch:
 permissions: { contents: write }
