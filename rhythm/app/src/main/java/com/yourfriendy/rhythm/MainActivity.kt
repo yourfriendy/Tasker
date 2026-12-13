@@ -17,4 +17,9 @@ class MainActivity : ComponentActivity() {
         Updater.check(this)
         setContent { MaterialTheme(colorScheme = lightColorScheme()) { App() } }
     }
+
+    override fun onResume() {
+        super.onResume()
+        Updater.resume(this)
+    }
 }

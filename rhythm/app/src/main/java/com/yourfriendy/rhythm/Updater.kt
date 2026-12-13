@@ -23,6 +23,8 @@ object Updater {
     var pct by mutableIntStateOf(-1)
     var ready by mutableStateOf(false)
     var note by mutableStateOf("")
+    var busy by mutableStateOf(false)
+    private var awaitPerm = false
 
     private fun dir(c: Context) = File(c.cacheDir, "updates").apply { mkdirs() }
     private fun file(c: Context, u: Upd) = File(dir(c), "rhythm-${u.tag}.apk")
@@ -36,6 +38,7 @@ object Updater {
     fun check(c: Context) {
         Thread {
             runCatching {
+                if (!busy) c.packageManager.packageInstaller.let { pi -> pi.mySessions.forEach { runCatching { pi.abandonSession(it.sessionId) } } }
                 val cur = c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "0"
                 val j = JSONObject(URL("https://api.github.com/repos/yourfriendy/Tasker/releases/latest").readText())
                 val tag = j.getString("tag_name"); val a = j.getJSONArray("assets")
@@ -59,6 +62,7 @@ object Updater {
 
     fun act(c: Context) {
         val u = info ?: return
+        if (busy || pct >= 0) return
         if (ready) install(c, u) else download(c, u)
     }
 
@@ -83,19 +87,28 @@ object Updater {
         }.start()
     }
 
+    fun done(msg: String) { busy = false; note = msg }
+
+    fun resume(c: Context) {
+        val u = info ?: return
+        if (awaitPerm && !busy && ready && c.packageManager.canRequestPackageInstalls()) install(c, u)
+    }
+
     private fun install(c: Context, u: Upd) {
+        if (busy) return
         val f = file(c, u)
         if (!f.exists()) { ready = false; note = "The update file is missing. Tap to download it again."; return }
         if (!c.packageManager.canRequestPackageInstalls()) {
+            awaitPerm = true
             note = "Allow installs from Rhythm in the settings that just opened, then come back and tap Install."
             c.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${c.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             return
         }
+        awaitPerm = false; busy = true
         note = "Preparing install..."
         Thread {
             try {
                 val pi = c.packageManager.packageInstaller
-                pi.mySessions.forEach { runCatching { pi.abandonSession(it.sessionId) } }
                 val prm = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply { setSize(f.length()) }
                 val id = pi.createSession(prm)
                 pi.openSession(id).use { ses ->
@@ -104,7 +117,8 @@ object Updater {
                     ses.commit(pend.intentSender)
                 }
                 note = "Waiting for Android to confirm the install..."
-            } catch (e: Exception) { note = "Could not start the install: ${e.message}" }
+                Handler(Looper.getMainLooper()).postDelayed({ if (busy) done("Android did not respond. Tap Install to retry, or open in browser.") }, 90000)
+            } catch (e: Exception) { done("Could not start the install: ${e.message}") }
         }.start()
     }
 

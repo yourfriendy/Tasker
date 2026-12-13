@@ -104,7 +104,7 @@ val XB = FontWeight.ExtraBold
                 Column(Modifier.padding(16.dp, 8.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(T.nav).clickable { Updater.act(ctx) }.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Version ${u.tag} " + if (Updater.ready) "is ready to install" else "is available", Modifier.weight(1f), color = Color.White)
-                        Text(if (Updater.pct >= 0) "${Updater.pct}%" else if (Updater.ready) "Install" else "Download", color = PALS[2].bg, fontWeight = FontWeight.Bold)
+                        Text(if (Updater.pct >= 0) "${Updater.pct}%" else if (Updater.busy) "Installing..." else if (Updater.ready) "Install" else "Download", color = PALS[2].bg, fontWeight = FontWeight.Bold)
                     }
                     if (Updater.note.isNotEmpty()) Text(Updater.note, color = Color.White.copy(.7f), fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
                     if (Updater.ready || Updater.note.isNotEmpty()) Text("Open in browser instead", Modifier.clickable { Updater.manual(ctx) }.padding(top = 10.dp), color = PALS[2].bg, fontSize = 13.sp, fontWeight = FontWeight.Bold)
