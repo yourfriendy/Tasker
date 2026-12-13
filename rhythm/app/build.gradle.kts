@@ -7,7 +7,7 @@ android {
         versionCode = (project.findProperty("vCode") ?: "1").toString().toInt()
         versionName = (project.findProperty("vName") ?: "0.0.1").toString()
     }
-    signingConfigs { if (ks != null) create("release") { storeFile = file(ks); storePassword = System.getenv("KS_PASS"); keyAlias = System.getenv("KEY_ALIAS"); keyPassword = System.getenv("KEY_PASS") } }
+    signingConfigs { if (ks != null) create("release") { storeFile = file(ks); storePassword = System.getenv("KS_PASS"); keyAlias = System.getenv("KEY_ALIAS"); keyPassword = System.getenv("KEY_PASS"); enableV1Signing = true; enableV2Signing = true; enableV3Signing = true } }
     buildTypes {
         release {
             if (ks != null) signingConfig = signingConfigs.getByName("release")
