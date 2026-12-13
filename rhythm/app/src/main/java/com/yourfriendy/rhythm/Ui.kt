@@ -107,6 +107,7 @@ val XB = FontWeight.ExtraBold
                         Text(if (Updater.pct >= 0) "${Updater.pct}%" else if (Updater.ready) "Install" else "Download", color = PALS[2].bg, fontWeight = FontWeight.Bold)
                     }
                     if (Updater.note.isNotEmpty()) Text(Updater.note, color = Color.White.copy(.7f), fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                    if (Updater.ready || Updater.note.isNotEmpty()) Text("Open in browser instead", Modifier.clickable { Updater.manual(ctx) }.padding(top = 10.dp), color = PALS[2].bg, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Box(Modifier.weight(1f)) { Crossfade(tab, label = "tab") { t -> when (t) { 0 -> Today({ run = it }, { ed = it }) { adding = true }; 1 -> Journal(); else -> Stats() } } }

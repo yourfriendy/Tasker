@@ -1,6 +1,8 @@
 package com.yourfriendy.rhythm
 
+import android.app.PendingIntent
 import android.content.Context
+import android.content.pm.PackageInstaller
 import android.content.Intent
 import android.net.Uri
 import android.os.Handler
@@ -10,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.core.content.FileProvider
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -90,9 +91,25 @@ object Updater {
             c.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${c.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             return
         }
-        note = ""
-        val uri = FileProvider.getUriForFile(c, "${c.packageName}.fileprovider", f)
-        c.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+        note = "Preparing install..."
+        Thread {
+            try {
+                val pi = c.packageManager.packageInstaller
+                pi.mySessions.forEach { runCatching { pi.abandonSession(it.sessionId) } }
+                val prm = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply { setSize(f.length()) }
+                val id = pi.createSession(prm)
+                pi.openSession(id).use { ses ->
+                    f.inputStream().use { i -> ses.openWrite("rhythm.apk", 0, f.length()).use { o -> i.copyTo(o); ses.fsync(o) } }
+                    val pend = PendingIntent.getBroadcast(c, id, Intent(c, InstallReceiver::class.java).setPackage(c.packageName), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
+                    ses.commit(pend.intentSender)
+                }
+                note = "Waiting for Android to confirm the install..."
+            } catch (e: Exception) { note = "Could not start the install: ${e.message}" }
+        }.start()
+    }
+
+    fun manual(c: Context) {
+        val u = info ?: return
+        c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }
