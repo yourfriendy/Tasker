@@ -3,6 +3,8 @@ package com.yourfriendy.rhythm
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -15,8 +17,14 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 object Updater {
-    var info by mutableStateOf<Pair<String, String>?>(null)
+    data class Upd(val tag: String, val url: String, val size: Long)
+    var info by mutableStateOf<Upd?>(null)
     var pct by mutableIntStateOf(-1)
+    var ready by mutableStateOf(false)
+    var note by mutableStateOf("")
+
+    private fun dir(c: Context) = File(c.cacheDir, "updates").apply { mkdirs() }
+    private fun file(c: Context, u: Upd) = File(dir(c), "rhythm-${u.tag}.apk")
 
     private fun newer(a: String, b: String): Boolean {
         val x = a.removePrefix("v").split("."); val y = b.split(".")
@@ -30,36 +38,61 @@ object Updater {
                 val cur = c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "0"
                 val j = JSONObject(URL("https://api.github.com/repos/yourfriendy/Tasker/releases/latest").readText())
                 val tag = j.getString("tag_name"); val a = j.getJSONArray("assets")
-                for (i in 0 until a.length()) {
-                    val o = a.getJSONObject(i)
-                    if (o.getString("name").endsWith(".apk") && newer(tag, cur)) info = tag to o.getString("browser_download_url")
+                val u = (0 until a.length()).map { a.getJSONObject(it) }.firstOrNull { it.getString("name").endsWith(".apk") }
+                    ?.let { Upd(tag, it.getString("browser_download_url"), it.getLong("size")) }
+                if (u != null && newer(tag, cur)) {
+                    val f = file(c, u)
+                    if (pct < 0) {
+                        dir(c).listFiles()?.forEach { if (it != f) it.delete() }
+                        ready = f.exists() && f.length() == u.size
+                        if (!ready) f.delete()
+                    }
+                    info = u
+                } else if (pct < 0) {
+                    dir(c).listFiles()?.forEach { it.delete() }
+                    info = null; ready = false
                 }
             }
         }.start()
     }
 
-    fun install(c: Context) {
-        val url = info?.second ?: return
+    fun act(c: Context) {
+        val u = info ?: return
+        if (ready) install(c, u) else download(c, u)
+    }
+
+    private fun download(c: Context, u: Upd) {
         if (pct >= 0) return
-        pct = 0
+        pct = 0; note = ""
         Thread {
-            runCatching {
-                val f = File(File(c.cacheDir, "updates").apply { mkdirs() }, "update.apk")
-                val k = URL(url).openConnection() as HttpURLConnection
-                val total = k.contentLengthLong; var got = 0L
-                k.inputStream.use { i -> f.outputStream().use { o ->
+            try {
+                val f = file(c, u); val part = File(f.path + ".part")
+                val k = URL(u.url).openConnection() as HttpURLConnection
+                k.connectTimeout = 15000; k.readTimeout = 30000
+                var got = 0L
+                k.inputStream.use { i -> part.outputStream().use { o ->
                     val b = ByteArray(16384)
-                    while (true) { val n = i.read(b); if (n < 0) break; o.write(b, 0, n); got += n; if (total > 0) pct = (got * 100 / total).toInt() }
+                    while (true) { val n = i.read(b); if (n < 0) break; o.write(b, 0, n); got += n; pct = (got * 100 / maxOf(1L, u.size)).toInt().coerceIn(0, 100) }
                 } }
-                if (!c.packageManager.canRequestPackageInstalls()) {
-                    c.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${c.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                } else {
-                    val u = FileProvider.getUriForFile(c, "${c.packageName}.fileprovider", f)
-                    c.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/vnd.android.package-archive")
-                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
-                }
-            }
-            pct = -1
+                if (part.length() != u.size) { part.delete(); note = "Download was incomplete. Tap to try again."; pct = -1; return@Thread }
+                f.delete(); part.renameTo(f)
+                ready = true; pct = -1
+                Handler(Looper.getMainLooper()).post { install(c, u) }
+            } catch (e: Exception) { note = "Download failed. Check your connection and tap to retry."; pct = -1 }
         }.start()
+    }
+
+    private fun install(c: Context, u: Upd) {
+        val f = file(c, u)
+        if (!f.exists()) { ready = false; note = "The update file is missing. Tap to download it again."; return }
+        if (!c.packageManager.canRequestPackageInstalls()) {
+            note = "Allow installs from Rhythm in the settings that just opened, then come back and tap Install."
+            c.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${c.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        }
+        note = ""
+        val uri = FileProvider.getUriForFile(c, "${c.packageName}.fileprovider", f)
+        c.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }
