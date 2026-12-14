@@ -246,6 +246,7 @@ fun clock(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefau
             }
             Btn("Restore", Modifier.weight(1f), T.bg, T.text) { pick.launch(arrayOf("*/*")) }
         }
+        Text("Signing key of this install: ${Updater.keyId(ctx)}", color = mute, fontSize = 12.sp)
         if (pending != null) {
             Text("Replace everything in the app with this backup?", fontWeight = FontWeight.SemiBold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

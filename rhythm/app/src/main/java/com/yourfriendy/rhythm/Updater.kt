@@ -2,7 +2,10 @@ package com.yourfriendy.rhythm
 
 import android.app.PendingIntent
 import android.content.Context
+import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
+import android.os.Build
 import android.content.Intent
 import android.net.Uri
 import android.os.Handler
@@ -25,6 +28,23 @@ object Updater {
     var note by mutableStateOf("")
     var busy by mutableStateOf(false)
     private var awaitPerm = false
+
+    private fun sha(b: ByteArray) = java.security.MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02X".format(it) }
+
+    @Suppress("DEPRECATION")
+    private fun certs(pi: PackageInfo?): Set<String> {
+        if (pi == null) return emptySet()
+        val sg = if (Build.VERSION.SDK_INT >= 28) pi.signingInfo?.apkContentsSigners else pi.signatures
+        return sg?.map { sha(it.toByteArray()) }?.toSet() ?: emptySet()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun flags() = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+
+    private fun mine(c: Context): Set<String> = runCatching { certs(c.packageManager.getPackageInfo(c.packageName, flags())) }.getOrDefault(emptySet())
+    private fun theirs(c: Context, f: File): Set<String> = runCatching { certs(c.packageManager.getPackageArchiveInfo(f.path, flags())) }.getOrDefault(emptySet())
+    private fun short(s: Set<String>) = s.firstOrNull()?.take(16)?.chunked(2)?.joinToString(":") ?: "unknown"
+    fun keyId(c: Context) = short(mine(c))
 
     private fun dir(c: Context) = File(c.cacheDir, "updates").apply { mkdirs() }
     private fun file(c: Context, u: Upd) = File(dir(c), "rhythm-${u.tag}.apk")
@@ -98,6 +118,11 @@ object Updater {
         if (busy) return
         val f = file(c, u)
         if (!f.exists()) { ready = false; note = "The update file is missing. Tap to download it again."; return }
+        val have = mine(c); val want = theirs(c, f)
+        if (have.isNotEmpty() && want.isNotEmpty() && have.intersect(want).isEmpty()) {
+            note = "Different signing key. Installed: ${short(have)}. Update: ${short(want)}. Android refuses updates across keys. Back up in Stats, uninstall Rhythm, install this update, then Restore."
+            return
+        }
         if (!c.packageManager.canRequestPackageInstalls()) {
             awaitPerm = true
             note = "Allow installs from Rhythm in the settings that just opened, then come back and tap Install."
