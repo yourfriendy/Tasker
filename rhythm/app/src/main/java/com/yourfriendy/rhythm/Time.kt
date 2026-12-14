@@ -51,6 +51,8 @@ fun clock(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefau
     var label by remember { mutableStateOf("") }
     var kind by remember { mutableIntStateOf(0) }
     var dur by remember { mutableStateOf("") }
+    var form by remember { mutableStateOf(false) }
+    var tune by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<String?>(null) }
     val nowMin = LocalTime.now().let { it.hour * 60 + it.minute }
     var endAt by remember(off) { mutableIntStateOf(if (off == 0) nowMin else 1200) }
@@ -79,6 +81,21 @@ fun clock(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefau
             }
         }
         item {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).surfBg().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(verticalAlignment = Alignment.Bottom) { Text(hm(logged), fontFamily = SERIF, fontSize = 52.sp, lineHeight = 52.sp); Text("  logged", color = mute, modifier = Modifier.padding(bottom = 8.dp)) }
+                Row(Modifier.fillMaxWidth().height(14.dp).clip(CircleShape).background(T.bg)) {
+                    listOf(prod to KC[0], need to KC[1], waste to KC[2]).forEach { (m, c) -> if (m > 0) Box(Modifier.weight(m.toFloat()).fillMaxHeight().background(c)) }
+                    if (unlogged > 0) Box(Modifier.weight(unlogged.toFloat()).fillMaxHeight())
+                }
+                Row {
+                    listOf(prod, need, waste).forEachIndexed { k, m ->
+                        Column(Modifier.weight(1f)) { Text(hm(m), fontFamily = SERIF, fontSize = 26.sp); Text(KN[k], color = KC[k], fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                    }
+                }
+                Text("${hm(unlogged)} " + if (off == 0) "not logged yet today" else "not logged", color = mute, fontSize = 13.sp)
+            }
+        }
+        item {
             val lv = Store.live
             if (lv != null) {
                 val sec = (maxOf(0L, tick - lv.start) / 1000).toInt()
@@ -92,7 +109,9 @@ fun clock(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefau
                     }
                 }
             } else {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp, 30.dp, 30.dp, 8.dp)).background(T.surf).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+              Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Btn(if (form) "Close" else "Log time", Modifier.fillMaxWidth(), if (form) T.surf else Color.Unspecified, if (form) T.text else Color.Unspecified) { form = !form }
+                if (form) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp, 30.dp, 30.dp, 8.dp)).surfBg().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Log time", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     Fld(label, { label = it }, "What did you do?", Modifier.fillMaxWidth(), card = true)
                     if (labels.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -107,29 +126,16 @@ fun clock(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefau
                         Btn("Add", Modifier.weight(1f), on = label.isNotBlank() && (dur.toIntOrNull() ?: 0) > 0) {
                             val m = dur.toInt()
                             val endMs = date.atStartOfDay(ZoneId.systemDefault()).plusMinutes(endAt.toLong()).toInstant().toEpochMilli()
-                            Store.addSlot(label, kind, endMs - m * 60000L, endMs); label = ""; dur = ""
+                            Store.addSlot(label, kind, endMs - m * 60000L, endMs); label = ""; dur = ""; form = false
                         }
                     }
-                    Btn("Start timer instead", Modifier.fillMaxWidth(), T.bg, T.text, on = label.isNotBlank() && off == 0) { Store.startLive(label, kind); label = "" }
+                    Btn("Start timer instead", Modifier.fillMaxWidth(), T.bg, T.text, on = label.isNotBlank() && off == 0) { Store.startLive(label, kind); label = ""; form = false }
                 }
+              }
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(T.surf).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Row(Modifier.fillMaxWidth().height(16.dp).clip(CircleShape).background(T.bg)) {
-                    listOf(prod to KC[0], need to KC[1], waste to KC[2]).forEach { (m, c) -> if (m > 0) Box(Modifier.weight(m.toFloat()).fillMaxHeight().background(c)) }
-                    if (unlogged > 0) Box(Modifier.weight(unlogged.toFloat()).fillMaxHeight())
-                }
-                Row {
-                    listOf(prod, need, waste).forEachIndexed { k, m ->
-                        Column(Modifier.weight(1f)) { Text(hm(m), fontFamily = SERIF, fontSize = 26.sp); Text(KN[k], color = KC[k], fontSize = 13.sp, fontWeight = FontWeight.Bold) }
-                    }
-                }
-                Text("${hm(unlogged)} " + if (off == 0) "not logged yet today" else "not logged", color = mute, fontSize = 13.sp)
-            }
-        }
-        item {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(T.surf).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).surfBg().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Waste limit", fontWeight = FontWeight.Bold, fontSize = 18.sp)
@@ -146,6 +152,8 @@ fun clock(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefau
                 Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(T.bg)) {
                     Box(Modifier.fillMaxHeight().fillMaxWidth(maxOf((prod.toFloat() / maxOf(1, g.prod)).coerceIn(0f, 1f), .02f)).background(KC[0]))
                 }
+                Text(if (tune) "Hide goal settings" else "Adjust goals", Modifier.clickable { tune = !tune }.padding(vertical = 4.dp), color = T.accent, fontWeight = FontWeight.Bold)
+                if (tune) Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Daily cap", Modifier.weight(1f), color = mute)
                     Step("−") { Store.updateGoals(g.copy(cap = maxOf(15, g.cap - 15))) }
@@ -161,12 +169,13 @@ fun clock(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefau
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (g.beat) KC[0] else T.bg).clickable { Store.updateGoals(g.copy(beat = !g.beat)) }.padding(vertical = 13.dp), Alignment.Center) {
                     Text("Beat yesterday: " + if (g.beat) "on" else "off", color = if (g.beat) INK else T.text, fontWeight = FontWeight.SemiBold)
                 }
+                }
                 val under3 = g.cap > 15 && (1..3).all { val d = date.minusDays(it.toLong()); hasData(d) && dayMins(d, 2) <= g.cap }
                 if (under3 && off == 0) Btn("3 days under your cap. Tighten to ${hm(maxOf(15, g.cap - 15))}", Modifier.fillMaxWidth(), KC[0], INK) { Store.updateGoals(g.copy(cap = maxOf(15, g.cap - 15))) }
             }
         }
         item {
-            if (hasData(date) || hasData(yd)) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(T.surf).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (hasData(date) || hasData(yd)) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).surfBg().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(if (off == 0) "Today vs yesterday" else "This day vs the day before", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 listOf(Triple(0, prod, yProd), Triple(1, need, yNeed), Triple(2, waste, yWaste)).forEach { (k, a, b) ->
                     val d = a - b; val good = if (k == 2) d <= 0 else d >= 0
@@ -184,7 +193,7 @@ fun clock(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefau
             val ws = ds.map { dayMins(it, 2) }
             val mx = maxOf(1, ws.max())
             val best = ds.indices.filter { hasData(ds[it]) }.map { ws[it] }.minOrNull()
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(T.surf).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).surfBg().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Wasted time, 7 days", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Row(Modifier.fillMaxWidth().height(110.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ds.forEachIndexed { i, d ->
@@ -201,7 +210,7 @@ fun clock(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefau
         }
         if (slots.isEmpty()) item { Text("Nothing logged for this day. Start a timer or add time above.", color = mute) }
         items(slots, key = { it.id }) { s ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(T.surf).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).surfBg().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.width(6.dp).height(38.dp).clip(CircleShape).background(KC[s.kind]))
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(s.label, fontWeight = FontWeight.SemiBold)
@@ -224,7 +233,7 @@ fun clock(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefau
             if (t.isNullOrBlank()) msg = "Could not read that file." else pending = t
         }
     }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(T.surf).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).surfBg().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Backup", fontWeight = FontWeight.Bold, fontSize = 18.sp)
         Text("Save a copy of your routines, journal and time log. Restore it after a reinstall.", color = mute, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

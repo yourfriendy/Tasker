@@ -44,7 +44,7 @@ private val RED = Color(0xFFFF5C73)
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp, 30.dp, 30.dp, 8.dp)).background(T.surf).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp, 30.dp, 30.dp, 8.dp)).surfBg().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(if (off == 0) "Today's rules" else date.format(DateTimeFormatter.ofPattern("EEEE d MMM")), fontWeight = FontWeight.Bold, fontSize = 18.sp)
@@ -91,7 +91,7 @@ private val RED = Color(0xFFFF5C73)
         }
         if (Store.notes.isEmpty()) item { Text("Nothing here yet. Every entry is stamped with its exact date and time.", color = mute) }
         items(Store.notes, key = { it.id }) { n ->
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(T.surf).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).surfBg().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(Instant.ofEpochMilli(n.at).atZone(ZoneId.systemDefault()).format(STAMP), fontFamily = SERIF, fontSize = 15.sp, color = T.accent)
                 Text(n.text, fontSize = 17.sp, lineHeight = 24.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {

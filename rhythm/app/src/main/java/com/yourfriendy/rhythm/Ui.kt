@@ -23,7 +23,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -52,6 +55,12 @@ object T {
     val hero: Color get() = if (dark) Color(0xFF3B4BFF) else INK
     val accent: Color get() = if (dark) Color(0xFF8C97FF) else Color(0xFF3B4BFF)
     val mute: Color get() = text.copy(.55f)
+    val surfHi: Color get() = if (dark) Color(0xFF1F2335) else Color.White
+    val sel: Color get() = if (dark) Color(0xFF8C97FF) else INK
+    val onSel: Color get() = if (dark) INK else Color.White
+    val onPrimary: Color get() = if (dark) INK else Color.White
+    val primary: Brush get() = if (dark) Brush.linearGradient(listOf(Color(0xFF7C8BFF), Color(0xFFB9A7FF))) else SolidColor(INK)
+    val heroBrush: Brush get() = if (dark) Brush.linearGradient(listOf(Color(0xFF3B4BFF), Color(0xFF8A5CFF))) else SolidColor(INK)
     fun init(c: Context) { dark = c.getSharedPreferences("rhythm", 0).getBoolean("dark", true) }
     fun toggle(c: Context) { dark = !dark; c.getSharedPreferences("rhythm", 0).edit().putBoolean("dark", dark).apply() }
 }
@@ -65,14 +74,39 @@ fun fmt(m: Int) = "%02d:%02d".format(m / 60, m % 60)
 fun Routine.label() = if (all) "Anytime" else if (at) "at ${fmt(start)}" else "${fmt(start)} – ${fmt(end)}"
 val XB = FontWeight.ExtraBold
 
-@Composable fun Btn(t: String, m: Modifier = Modifier, bg: Color = T.text, fg: Color = T.onInv, on: Boolean = true, f: () -> Unit) =
-    Box(m.height(58.dp).clip(RoundedCornerShape(50)).background(bg).alpha(if (on) 1f else .3f).clickable(enabled = on, onClick = f), Alignment.Center) {
-        Text(t, color = fg, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+fun Modifier.surfBg(): Modifier = this.background(Brush.verticalGradient(listOf(T.surfHi, T.surf)))
+
+@Composable fun Btn(t: String, m: Modifier = Modifier, bg: Color = Color.Unspecified, fg: Color = Color.Unspecified, on: Boolean = true, f: () -> Unit) {
+    val prim = bg == Color.Unspecified
+    val brush: Brush = if (!on) SolidColor(T.text.copy(.08f)) else if (prim) T.primary else SolidColor(bg)
+    val c = if (!on) T.text.copy(.35f) else if (fg != Color.Unspecified) fg else if (prim) T.onPrimary else T.text
+    Box(m.height(58.dp).clip(RoundedCornerShape(50)).background(brush).clickable(enabled = on, onClick = f), Alignment.Center) {
+        Text(t, color = c, fontWeight = FontWeight.Bold, fontSize = 17.sp)
     }
+}
+
+@Composable fun Seg(items: List<String>, sel: Int, on: (Int) -> Unit) = Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).surfBg().padding(4.dp)) {
+    items.forEachIndexed { k, n ->
+        Box(Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (k == sel) T.sel else Color.Transparent).clickable { on(k) }.padding(vertical = 11.dp), Alignment.Center) {
+            Text(n, color = if (k == sel) T.onSel else mute, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        }
+    }
+}
+
+@Composable fun EmptyArt() = Column(Modifier.padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Box(Modifier.width(210.dp).height(34.dp).clip(RoundedCornerShape(17.dp, 17.dp, 17.dp, 5.dp)).background(PALS[0].bg))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(120.dp).height(34.dp).clip(RoundedCornerShape(17.dp, 17.dp, 17.dp, 5.dp)).background(PALS[1].bg))
+        Box(Modifier.size(34.dp).clip(CircleShape).background(PALS[5].bg))
+    }
+    Box(Modifier.padding(start = 56.dp).width(140.dp).height(34.dp).clip(RoundedCornerShape(17.dp, 17.dp, 17.dp, 5.dp)).background(PALS[2].bg))
+}
+
+fun greet(): String = LocalTime.now().hour.let { if (it < 5) "Late night" else if (it < 12) "Good morning" else if (it < 18) "Good afternoon" else "Good evening" }
 
 @Composable fun Chip(t: String, on: Boolean, m: Modifier = Modifier, f: () -> Unit) =
-    Box(m.clip(RoundedCornerShape(16.dp)).background(if (on) T.text else T.surf).clickable(onClick = f).padding(vertical = 14.dp), Alignment.Center) {
-        Text(t, color = if (on) T.onInv else T.text, fontWeight = FontWeight.SemiBold)
+    Box(m.clip(RoundedCornerShape(16.dp)).background(if (on) T.sel else T.surf).clickable(onClick = f).padding(vertical = 14.dp), Alignment.Center) {
+        Text(t, color = if (on) T.onSel else T.text, fontWeight = FontWeight.SemiBold)
     }
 
 @Composable fun Fld(v: String, f: (String) -> Unit, hint: String, m: Modifier = Modifier, num: Boolean = false, multi: Boolean = false, card: Boolean = false) = TextField(
@@ -82,7 +116,7 @@ val XB = FontWeight.ExtraBold
         unfocusedTextColor = T.text, cursorColor = T.text, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
 
 @Composable fun TabBtn(t: String, on: Boolean, f: () -> Unit) =
-    Box(Modifier.clip(RoundedCornerShape(50)).background(if (on) Color(0xFFF2F3F8) else Color.Transparent).clickable(onClick = f).padding(horizontal = 11.dp, vertical = 13.dp)) {
+    Box(Modifier.clip(RoundedCornerShape(50)).background(if (on) (if (T.dark) Color(0xFF8C97FF) else Color(0xFFF2F3F8)) else Color.Transparent).clickable(onClick = f).padding(horizontal = 11.dp, vertical = 13.dp)) {
         Text(t, color = if (on) INK else Color.White.copy(.7f), fontWeight = FontWeight.Bold, fontSize = 14.sp)
     }
 
@@ -99,6 +133,10 @@ val XB = FontWeight.ExtraBold
     var adding by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
     Box(Modifier.fillMaxSize().background(T.bg)) {
+        if (T.dark) {
+            Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0x336D4AFF), Color.Transparent), Offset(120f, 80f), 900f)))
+            Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0x1F29D9FF), Color.Transparent), Offset(1000f, 2000f), 1000f)))
+        }
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             Updater.info?.let { u ->
                 Column(Modifier.padding(16.dp, 8.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(T.nav).clickable { Updater.act(ctx) }.padding(16.dp)) {
@@ -116,7 +154,7 @@ val XB = FontWeight.ExtraBold
             Row(Modifier.clip(RoundedCornerShape(50)).background(T.nav).padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
                 listOf("Today", "Journal", "Time", "Stats").forEachIndexed { k, n -> TabBtn(n, tab == k) { tab = k } }
             }
-            Box(Modifier.size(58.dp).clip(CircleShape).background(PALS[3].bg).clickable { adding = true }, Alignment.Center) { Text("+", fontSize = 32.sp, color = INK, fontWeight = FontWeight.Bold) }
+            Box(Modifier.size(58.dp).clip(CircleShape).background(T.primary).clickable { adding = true }, Alignment.Center) { Text("+", fontSize = 32.sp, color = T.onPrimary, fontWeight = FontWeight.Bold) }
         }
         AnimatedVisibility(run != null, enter = fadeIn(tween(250)) + slideInVertically(tween(350)) { it / 6 }, exit = fadeOut(tween(150))) { run?.let { Run(it) { run = null } } }
         if (adding || ed != null) key(ed?.id ?: "new") { Editor(ed) { adding = false; ed = null } }
@@ -151,22 +189,29 @@ fun Routine.dayText() = if (days.size == 7) "Every day" else days.sorted().joinT
     val rail = cat != 3
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp, 16.dp, 20.dp, 150.dp)) {
         item {
-            Row(Modifier.fillMaxWidth().padding(bottom = 18.dp), verticalAlignment = Alignment.Bottom) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
                     Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM")), color = mute)
-                    Text(CATS[cat], fontSize = 46.sp, fontWeight = XB, letterSpacing = (-1.5).sp)
+                    Text(greet(), fontSize = 38.sp, fontWeight = XB, letterSpacing = (-1.2).sp)
                 }
-                Box(Modifier.padding(end = 14.dp).size(44.dp).clip(CircleShape).background(T.surf).clickable { T.toggle(ctx) }, Alignment.Center) { Text(if (T.dark) "☀" else "☾", fontSize = 18.sp) }
-                if (tot > 0) Column(horizontalAlignment = Alignment.End) { Text("$dn/$tot", fontFamily = SERIF, fontSize = 34.sp); Text("tasks done today", color = mute, fontSize = 12.sp) }
+                Box(Modifier.size(44.dp).clip(CircleShape).surfBg().clickable { T.toggle(ctx) }, Alignment.Center) { Text(if (T.dark) "☀" else "☾", fontSize = 18.sp) }
             }
         }
-        item {
-            Row(Modifier.fillMaxWidth().padding(bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                CATS.forEachIndexed { k, n -> Chip(n, cat == k, Modifier.weight(1f)) { cat = k } }
+        if (tot > 0) item {
+            Column(Modifier.fillMaxWidth().padding(bottom = 16.dp).clip(RoundedCornerShape(28.dp, 28.dp, 28.dp, 8.dp)).background(T.heroBrush).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text("$dn", fontFamily = SERIF, fontSize = 56.sp, color = Color.White, lineHeight = 56.sp)
+                    Text(" / $tot tasks done today", color = Color.White.copy(.75f), modifier = Modifier.padding(bottom = 10.dp))
+                }
+                Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(Color.White.copy(.25f))) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(maxOf(.02f, dn.toFloat() / tot)).background(Color.White))
+                }
             }
         }
+        item { Column { Seg(CATS, cat) { cat = it }; Spacer(Modifier.height(16.dp)) } }
         if (list.isEmpty()) item {
-            Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
+            Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                EmptyArt()
                 val none = Store.routines.isEmpty()
                 Text(if (none) "Your day is open." else "Nothing here.", fontFamily = SERIF, fontSize = 36.sp, lineHeight = 40.sp)
                 Text(if (none) "Add a routine to give it shape." else if (cat == 0) "No routines are scheduled for today." else "No ${CATS[cat].lowercase()} routines yet.", color = mute, modifier = Modifier.padding(top = 8.dp, bottom = 24.dp))
@@ -318,7 +363,7 @@ fun Routine.dayText() = if (days.size == 7) "Every day" else days.sorted().joinT
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp, 16.dp, 20.dp, 150.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text("Analytics", fontSize = 46.sp, fontWeight = XB, letterSpacing = (-1.5).sp) }
         item {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp, 32.dp, 32.dp, 8.dp)).background(T.hero).padding(24.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp, 32.dp, 32.dp, 8.dp)).background(T.heroBrush).padding(24.dp)) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text("${(avg * 100).toInt()}", fontFamily = SERIF, fontSize = 112.sp, color = Color.White, lineHeight = 112.sp)
                     Text("%", fontFamily = SERIF, fontSize = 36.sp, color = Color.White.copy(.6f), modifier = Modifier.padding(bottom = 18.dp))
@@ -330,7 +375,7 @@ fun Routine.dayText() = if (days.size == 7) "Every day" else days.sorted().joinT
             }
         }
         item {
-            Row(Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(28.dp)).background(T.surf).padding(18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(28.dp)).surfBg().padding(18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 w.forEachIndexed { k, d ->
                     val h by animateFloatAsState(maxOf(.04f, d.p), tween(700), label = "bar")
                     Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -343,7 +388,7 @@ fun Routine.dayText() = if (days.size == 7) "Every day" else days.sorted().joinT
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(T.surf).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).surfBg().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Last 28 days, oldest first", color = mute, fontSize = 13.sp)
                 days(28).chunked(7).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -356,7 +401,7 @@ fun Routine.dayText() = if (days.size == 7) "Every day" else days.sorted().joinT
             val l = Store.logs.filter { it.rid == r.id && it.date >= since }
             val t = l.sumOf { it.total }; val p = if (t > 0) l.sumOf { it.done }.toFloat() / t else 0f
             val a by animateFloatAsState(p, tween(800), label = "rb")
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(T.surf).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).surfBg().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text("${r.emoji} ${r.name}", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                     Text("${(p * 100).toInt()}%", fontFamily = SERIF, fontSize = 28.sp)

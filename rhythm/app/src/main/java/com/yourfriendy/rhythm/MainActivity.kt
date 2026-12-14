@@ -13,6 +13,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         T.init(this)
+        if (Build.VERSION.SDK_INT >= 29) { window.isNavigationBarContrastEnforced = false; window.isStatusBarContrastEnforced = false }
         Store.init(this)
         Updater.check(this)
         setContent { MaterialTheme(colorScheme = lightColorScheme()) { App() } }
