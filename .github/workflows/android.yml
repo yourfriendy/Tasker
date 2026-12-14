@@ -9,8 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     env: { TAG: '${{ startsWith(github.ref, ''refs/tags/v'') }}' }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - name: Keystore (tags only)
         if: env.TAG == 'true'
