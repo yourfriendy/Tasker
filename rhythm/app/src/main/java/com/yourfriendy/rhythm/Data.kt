@@ -89,7 +89,7 @@ object Store {
     fun startLive(label: String, kind: Int) { live = Live(System.currentTimeMillis(), label.trim().ifBlank { "Untitled" }, kind); persist() }
     fun stopLive() { val l = live ?: return; live = null; addSlot(l.label, l.kind, l.start, System.currentTimeMillis()); persist() }
     fun cancelLive() { live = null; persist() }
-    fun setGoals(g: Goals) { goals = g; persist() }
+    fun updateGoals(g: Goals) { goals = g; persist() }
     fun log(r: Routine, done: Int) {
         val d = LocalDate.now().toString()
         logs = logs.filterNot { it.date == d && it.rid == r.id } + Log(d, r.id, done, r.tasks.size); persist()

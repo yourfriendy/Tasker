@@ -148,21 +148,21 @@ fun clock(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefau
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Daily cap", Modifier.weight(1f), color = mute)
-                    Step("−") { Store.setGoals(g.copy(cap = maxOf(15, g.cap - 15))) }
+                    Step("−") { Store.updateGoals(g.copy(cap = maxOf(15, g.cap - 15))) }
                     Text(hm(g.cap), Modifier.width(64.dp), textAlign = TextAlign.Center, fontFamily = SERIF, fontSize = 18.sp)
-                    Step("+") { Store.setGoals(g.copy(cap = g.cap + 15)) }
+                    Step("+") { Store.updateGoals(g.copy(cap = g.cap + 15)) }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Productive goal", Modifier.weight(1f), color = mute)
-                    Step("−") { Store.setGoals(g.copy(prod = maxOf(30, g.prod - 30))) }
+                    Step("−") { Store.updateGoals(g.copy(prod = maxOf(30, g.prod - 30))) }
                     Text(hm(g.prod), Modifier.width(64.dp), textAlign = TextAlign.Center, fontFamily = SERIF, fontSize = 18.sp)
-                    Step("+") { Store.setGoals(g.copy(prod = g.prod + 30)) }
+                    Step("+") { Store.updateGoals(g.copy(prod = g.prod + 30)) }
                 }
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (g.beat) KC[0] else T.bg).clickable { Store.setGoals(g.copy(beat = !g.beat)) }.padding(vertical = 13.dp), Alignment.Center) {
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (g.beat) KC[0] else T.bg).clickable { Store.updateGoals(g.copy(beat = !g.beat)) }.padding(vertical = 13.dp), Alignment.Center) {
                     Text("Beat yesterday: " + if (g.beat) "on" else "off", color = if (g.beat) INK else T.text, fontWeight = FontWeight.SemiBold)
                 }
                 val under3 = g.cap > 15 && (1..3).all { val d = date.minusDays(it.toLong()); hasData(d) && dayMins(d, 2) <= g.cap }
-                if (under3 && off == 0) Btn("3 days under your cap. Tighten to ${hm(maxOf(15, g.cap - 15))}", Modifier.fillMaxWidth(), KC[0], INK) { Store.setGoals(g.copy(cap = maxOf(15, g.cap - 15))) }
+                if (under3 && off == 0) Btn("3 days under your cap. Tighten to ${hm(maxOf(15, g.cap - 15))}", Modifier.fillMaxWidth(), KC[0], INK) { Store.updateGoals(g.copy(cap = maxOf(15, g.cap - 15))) }
             }
         }
         item {
