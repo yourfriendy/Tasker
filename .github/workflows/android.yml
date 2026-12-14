@@ -20,6 +20,7 @@ jobs:
           echo "$KS" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "RELEASE_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
       - name: Gradle
+        shell: bash
         working-directory: rhythm
         env:
           KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -44,6 +45,7 @@ jobs:
         if: env.TAG != 'true'
         with: { name: debug-apk, path: rhythm/app/build/outputs/apk/debug/*.apk }
       - name: Publish release
+        shell: bash
         if: env.TAG == 'true'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
