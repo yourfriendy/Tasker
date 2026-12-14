@@ -82,8 +82,8 @@ val XB = FontWeight.ExtraBold
         unfocusedTextColor = T.text, cursorColor = T.text, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
 
 @Composable fun TabBtn(t: String, on: Boolean, f: () -> Unit) =
-    Box(Modifier.clip(RoundedCornerShape(50)).background(if (on) Color(0xFFF2F3F8) else Color.Transparent).clickable(onClick = f).padding(horizontal = 15.dp, vertical = 14.dp)) {
-        Text(t, color = if (on) INK else Color.White.copy(.7f), fontWeight = FontWeight.Bold)
+    Box(Modifier.clip(RoundedCornerShape(50)).background(if (on) Color(0xFFF2F3F8) else Color.Transparent).clickable(onClick = f).padding(horizontal = 11.dp, vertical = 13.dp)) {
+        Text(t, color = if (on) INK else Color.White.copy(.7f), fontWeight = FontWeight.Bold, fontSize = 14.sp)
     }
 
 @Composable fun App() {
@@ -110,14 +110,13 @@ val XB = FontWeight.ExtraBold
                     if (Updater.ready || Updater.note.isNotEmpty()) Text("Open in browser instead", Modifier.clickable { Updater.manual(ctx) }.padding(top = 10.dp), color = PALS[2].bg, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
             }
-            Box(Modifier.weight(1f)) { Crossfade(tab, label = "tab") { t -> when (t) { 0 -> Today({ run = it }, { ed = it }) { adding = true }; 1 -> Journal(); else -> Stats() } } }
+            Box(Modifier.weight(1f)) { Crossfade(tab, label = "tab") { t -> when (t) { 0 -> Today({ run = it }, { ed = it }) { adding = true }; 1 -> Journal(); 2 -> TimeScreen(); else -> Stats() } } }
         }
-        Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp).clip(RoundedCornerShape(50)).background(T.nav).padding(6.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TabBtn("Today", tab == 0) { tab = 0 }
-            TabBtn("Journal", tab == 1) { tab = 1 }
-            Box(Modifier.size(52.dp).clip(CircleShape).background(PALS[3].bg).clickable { adding = true }, Alignment.Center) { Text("+", fontSize = 30.sp, color = INK, fontWeight = FontWeight.Bold) }
-            TabBtn("Stats", tab == 2) { tab = 2 }
+        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.clip(RoundedCornerShape(50)).background(T.nav).padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                listOf("Today", "Journal", "Time", "Stats").forEachIndexed { k, n -> TabBtn(n, tab == k) { tab = k } }
+            }
+            Box(Modifier.size(58.dp).clip(CircleShape).background(PALS[3].bg).clickable { adding = true }, Alignment.Center) { Text("+", fontSize = 32.sp, color = INK, fontWeight = FontWeight.Bold) }
         }
         AnimatedVisibility(run != null, enter = fadeIn(tween(250)) + slideInVertically(tween(350)) { it / 6 }, exit = fadeOut(tween(150))) { run?.let { Run(it) { run = null } } }
         if (adding || ed != null) key(ed?.id ?: "new") { Editor(ed) { adding = false; ed = null } }
@@ -220,7 +219,8 @@ fun Routine.dayText() = if (days.size == 7) "Every day" else days.sorted().joinT
         c?.isAppearanceLightStatusBars = p.fg == INK; c?.isAppearanceLightNavigationBars = p.fg == INK
         onDispose { c?.isAppearanceLightStatusBars = !T.dark; c?.isAppearanceLightNavigationBars = !T.dark }
     }
-    LaunchedEffect(fin) { if (fin) Store.log(r, res.count { it }) }
+    val t0 = remember { System.currentTimeMillis() }
+    LaunchedEffect(fin) { if (fin) { Store.log(r, res.count { it }); if (System.currentTimeMillis() - t0 > 60000) Store.addSlot(r.name, 0, t0, System.currentTimeMillis()) } }
     BackHandler { close() }
     fun go(ok: Boolean) { hap.performHapticFeedback(HapticFeedbackType.LongPress); res.add(ok); i++ }
     Column(Modifier.fillMaxSize().background(p.bg).systemBarsPadding().padding(24.dp)) {
@@ -365,5 +365,6 @@ fun Routine.dayText() = if (days.size == 7) "Every day" else days.sorted().joinT
                 Text("${l.size} runs in 30 days", color = mute, fontSize = 12.sp)
             }
         }
+        item { BackupCard() }
     }
 }
