@@ -31,9 +31,9 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.math.abs
 
-val KC = listOf(Color(0xFFC6F135), Color(0xFF8A8F98), Color(0xFFFF6B5E))
+val KC = listOf(Color(0xFF6FE3B8), Color(0xFF8D93B8), Color(0xFFFF8A9B))
 val KN = listOf("Productive", "Needed", "Wasted")
-private val RED2 = Color(0xFFFF5C73)
+private val RED2 = Color(0xFFFF8A9B)
 
 fun Slot.mins() = ((end - start) / 60000).toInt()
 fun Slot.date(): LocalDate = Instant.ofEpochMilli(start).atZone(ZoneId.systemDefault()).toLocalDate()

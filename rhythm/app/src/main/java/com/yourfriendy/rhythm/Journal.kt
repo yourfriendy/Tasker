@@ -23,7 +23,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private val STAMP = DateTimeFormatter.ofPattern("EEE d MMM yyyy, HH:mm")
-private val RED = Color(0xFFFF5C73)
+private val RED = Color(0xFFFF8A9B)
 
 @Composable fun Journal() {
     var off by remember { mutableIntStateOf(0) }
@@ -61,7 +61,7 @@ private val RED = Color(0xFFFF5C73)
                 Store.rules.forEach { r ->
                     val on = r.id in ticked
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { Store.tick(ds, r.id) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(30.dp).clip(CircleShape).background(if (on) T.fill else Color.Transparent).border(2.dp, if (on) T.fill else mute, CircleShape), Alignment.Center) {
+                        Box(Modifier.size(30.dp).clip(CircleShape).background(if (on) T.good else Color.Transparent).border(2.dp, if (on) T.good else mute, CircleShape), Alignment.Center) {
                             if (on) Text("✓", color = INK, fontWeight = FontWeight.Bold)
                         }
                         Text(r.title, Modifier.weight(1f).padding(horizontal = 14.dp), fontSize = 17.sp)

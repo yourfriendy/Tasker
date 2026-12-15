@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -58,24 +59,26 @@ val mute: Color get() = T.mute
 
 object T {
     var dark by mutableStateOf(true)
-    val bg: Color get() = if (dark) Color(0xFF0E0F12) else CHALK
-    val surf: Color get() = if (dark) Color(0xFF17191E) else Color.White
-    val surfHi: Color get() = if (dark) Color(0xFF22252C) else Color(0xFFEBEBE5)
-    val text: Color get() = if (dark) Color(0xFFF1F2F4) else Color(0xFF16181D)
-    val mute: Color get() = text.copy(.56f)
-    val hair: Color get() = if (dark) Color.White.copy(.07f) else Color.Black.copy(.08f)
-    val fill: Color get() = Color(0xFFC6F135)
-    val onAccent: Color get() = Color(0xFF12150A)
-    val accent: Color get() = if (dark) Color(0xFFC6F135) else Color(0xFF4F6B00)
-    val bad: Color get() = Color(0xFFFF6B5E)
-    val nav: Color get() = if (dark) Color(0xFF22252C) else Color(0xFF16181D)
+    val bg: Color get() = if (dark) Color(0xFF0C0E1A) else Color(0xFFF3F4FB)
+    val surf: Color get() = if (dark) Color(0xFF141829) else Color.White
+    val surfHi: Color get() = if (dark) Color(0xFF1D2238) else Color(0xFFE9ECF8)
+    val text: Color get() = if (dark) Color(0xFFEEF0FA) else Color(0xFF151832)
+    val mute: Color get() = text.copy(.58f)
+    val hair: Color get() = if (dark) Color.White.copy(.08f) else Color(0xFF151832).copy(.08f)
+    val fill: Color get() = Color(0xFF9AA8FF)
+    val fillBrush: Brush get() = Brush.linearGradient(listOf(Color(0xFF8EA2FF), Color(0xFFBA9DFF)))
+    val onAccent: Color get() = Color(0xFF0B0D1C)
+    val accent: Color get() = if (dark) Color(0xFFAEBBFF) else Color(0xFF4A5BE0)
+    val good: Color get() = Color(0xFF6FE3B8)
+    val bad: Color get() = Color(0xFFFF8A9B)
+    val nav: Color get() = if (dark) Color(0xFF1D2238) else Color(0xFF151832)
     fun init(c: Context) { dark = c.getSharedPreferences("rhythm", 0).getBoolean("dark", true) }
     fun toggle(c: Context) { dark = !dark; c.getSharedPreferences("rhythm", 0).edit().putBoolean("dark", dark).apply() }
 }
 
 class Pal(val bg: Color, val fg: Color)
-val PALS = listOf(Pal(Color(0xFF3B4BFF), Color.White), Pal(Color(0xFFFF7A2F), INK), Pal(Color(0xFF3DDC97), INK),
-    Pal(Color(0xFFB9A7FF), INK), Pal(Color(0xFFFF5C8A), INK), Pal(Color(0xFFF4E04D), INK))
+val PALS = listOf(Pal(Color(0xFF7C8CFF), INK), Pal(Color(0xFFFFB38A), INK), Pal(Color(0xFF6FE3B8), INK),
+    Pal(Color(0xFFC7A5FF), INK), Pal(Color(0xFFFF8FB1), INK), Pal(Color(0xFFF7D774), INK))
 val Routine.pal: Pal get() = PALS[ci.coerceIn(0, 5)]
 fun fmt(m: Int) = "%02d:%02d".format(m / 60, m % 60)
 fun Routine.label() = if (all) "Anytime" else if (at) "at ${fmt(start)}" else "${fmt(start)} to ${fmt(end)}"
@@ -107,9 +110,10 @@ fun Modifier.card(r: Dp = 24.dp): Modifier { val s = RoundedCornerShape(r); retu
 @Composable fun Btn(t: String, m: Modifier = Modifier, bg: Color = Color.Unspecified, fg: Color = Color.Unspecified, on: Boolean = true, f: () -> Unit) {
     val prim = bg == Color.Unspecified
     val fillC = if (!on) T.text.copy(.08f) else if (prim) T.fill else bg
+    val fillB: Brush = if (on && prim) T.fillBrush else SolidColor(fillC)
     val c = if (!on) T.text.copy(.35f) else if (fg != Color.Unspecified) fg else if (prim) T.onAccent else T.text
     val s = RoundedCornerShape(50)
-    Box(m.height(56.dp).clip(s).background(fillC).then(if (!prim && on) Modifier.border(1.dp, T.hair, s) else Modifier).clickable(enabled = on, onClick = f), Alignment.Center) {
+    Box(m.height(56.dp).clip(s).background(fillB).then(if (!prim && on) Modifier.border(1.dp, T.hair, s) else Modifier).clickable(enabled = on, onClick = f), Alignment.Center) {
         Text(t, color = c, fontWeight = FontWeight.Bold, fontSize = 16.sp)
     }
 }
@@ -163,7 +167,7 @@ fun Modifier.card(r: Dp = 24.dp): Modifier { val s = RoundedCornerShape(r); retu
     Row(Modifier.clip(s).background(T.nav).border(1.dp, T.hair, s).padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
         items.forEachIndexed { k, (n, ic) ->
             val sel = k == tab
-            Row(Modifier.clip(s).background(if (sel) T.fill else Color.Transparent).clickable { on(k) }.padding(horizontal = if (sel) 16.dp else 13.dp, vertical = 12.dp).animateContentSize(),
+            Row(Modifier.clip(s).then(if (sel) Modifier.background(T.fillBrush) else Modifier).clickable { on(k) }.padding(horizontal = if (sel) 16.dp else 13.dp, vertical = 12.dp).animateContentSize(),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(ic, null, Modifier.size(20.dp), tint = if (sel) T.onAccent else Color.White.copy(.65f))
                 if (sel) Text(n, color = T.onAccent, fontWeight = FontWeight.Bold, fontSize = 14.sp)
@@ -179,6 +183,10 @@ fun Modifier.card(r: Dp = 24.dp): Modifier { val s = RoundedCornerShape(r); retu
     var adding by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
     Box(Modifier.fillMaxSize().background(T.bg)) {
+        if (T.dark) {
+            Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0x2E8EA2FF), Color.Transparent), Offset(100f, 60f), 950f)))
+            Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0x24BA9DFF), Color.Transparent), Offset(1000f, 2100f), 1100f)))
+        }
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             Updater.info?.let { u ->
                 Column(Modifier.padding(16.dp, 8.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(T.nav).clickable { Updater.act(ctx) }.padding(16.dp)) {
@@ -194,7 +202,7 @@ fun Modifier.card(r: Dp = 24.dp): Modifier { val s = RoundedCornerShape(r); retu
         }
         Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             NavBar(tab) { tab = it }
-            Box(Modifier.size(58.dp).clip(CircleShape).background(T.fill).clickable { adding = true }, Alignment.Center) { Icon(Icons.Rounded.Add, null, Modifier.size(28.dp), tint = T.onAccent) }
+            Box(Modifier.size(58.dp).clip(CircleShape).background(T.fillBrush).clickable { adding = true }, Alignment.Center) { Icon(Icons.Rounded.Add, null, Modifier.size(28.dp), tint = T.onAccent) }
         }
         AnimatedVisibility(run != null, enter = fadeIn(tween(250)) + slideInVertically(tween(350)) { it / 6 }, exit = fadeOut(tween(150))) { run?.let { Run(it) { run = null } } }
         if (adding || ed != null) key(ed?.id ?: "new") { Editor(ed) { adding = false; ed = null } }
@@ -268,7 +276,7 @@ fun Modifier.card(r: Dp = 24.dp): Modifier { val s = RoundedCornerShape(r); retu
                         if (r.all) Text("Anytime", fontFamily = SERIF, fontSize = 12.sp, color = mute)
                         else { Text(fmt(r.start), fontFamily = SERIF, fontSize = 16.sp); if (!r.at) Text(fmt(r.end), fontFamily = SERIF, fontSize = 12.sp, color = mute) }
                     }
-                    Column(Modifier.weight(1f).alpha(if (fin) .6f else 1f).clip(shape).background(if (live) T.fill else T.surf).border(1.dp, if (live) Color.Transparent else T.hair, shape)
+                    Column(Modifier.weight(1f).alpha(if (fin) .6f else 1f).clip(shape).then(if (live) Modifier.background(T.fillBrush) else Modifier.background(T.surf)).border(1.dp, if (live) Color.Transparent else T.hair, shape)
                         .clickable { run(r) }.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(if (live) T.onAccent.copy(.1f) else r.pal.bg.copy(.22f)), Alignment.Center) {
