@@ -44,7 +44,7 @@ private val RED = Color(0xFFFF5C73)
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp, 30.dp, 30.dp, 8.dp)).surfBg().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.fillMaxWidth().card(30.dp).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(if (off == 0) "Today's rules" else date.format(DateTimeFormatter.ofPattern("EEEE d MMM")), fontWeight = FontWeight.Bold, fontSize = 18.sp)
@@ -61,7 +61,7 @@ private val RED = Color(0xFFFF5C73)
                 Store.rules.forEach { r ->
                     val on = r.id in ticked
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { Store.tick(ds, r.id) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(30.dp).clip(CircleShape).background(if (on) PALS[2].bg else Color.Transparent).border(2.dp, if (on) PALS[2].bg else mute, CircleShape), Alignment.Center) {
+                        Box(Modifier.size(30.dp).clip(CircleShape).background(if (on) T.fill else Color.Transparent).border(2.dp, if (on) T.fill else mute, CircleShape), Alignment.Center) {
                             if (on) Text("✓", color = INK, fontWeight = FontWeight.Bold)
                         }
                         Text(r.title, Modifier.weight(1f).padding(horizontal = 14.dp), fontSize = 17.sp)
@@ -91,7 +91,7 @@ private val RED = Color(0xFFFF5C73)
         }
         if (Store.notes.isEmpty()) item { Text("Nothing here yet. Every entry is stamped with its exact date and time.", color = mute) }
         items(Store.notes, key = { it.id }) { n ->
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).surfBg().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().card(24.dp).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(Instant.ofEpochMilli(n.at).atZone(ZoneId.systemDefault()).format(STAMP), fontFamily = SERIF, fontSize = 15.sp, color = T.accent)
                 Text(n.text, fontSize = 17.sp, lineHeight = 24.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
